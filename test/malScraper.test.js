@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateMalId } from "../src/routes/scrapeAnime.route.js";
+import { parseAnimeDetailHtml, parseCharactersHtml, mapVoiceActorCountry } from "../src/services/malScraper.js";
+
+test("validateMalId accepts positive digit strings and rejects invalid values", () => {
+  assert.equal(validateMalId("52991").value, "52991");
+  assert.equal(validateMalId(52991).value, "52991");
+  assert.equal(validateMalId("0").ok, false);
+  assert.equal(validateMalId("52a").ok, false);
+  assert.equal(validateMalId("").ok, false);
+});
+
+test("parseAnimeDetailHtml prefers MAL info rows without inventing missing data", () => {
+  const html = `<!doctype html>
+    <html>
+      <head>
+        <meta property="og:image" content="https://cdn.example.test/poster.jpg">
+        <script type="application/ld+json">{"name":"Romaji Title","aggregateRating":{"ratingValue":"8.5"},"description":"LD synopsis"}</script>
+      </head>
+      <body>
+        <h1 class="title-name"><strong>Romaji Title</strong></h1>
+        <div class="leftside">
+          <div class="spaceit_pad"><span class="dark_text">English:</span> English Title</div>
+          <div class="spaceit_pad"><span class="dark_text">Episodes:</span> 12</div>
+          <div class="spaceit_pad"><span class="dark_text">Status:</span> Currently Airing</div>
+          <div class="spaceit_pad"><span class="dark_text">Aired:</span> Jan 1, 2024 to Mar 20, 2024</div>
+          <div class="spaceit_pad"><span class="dark_text">Premiered:</span> Winter 2024</div>
+          <div class="spaceit_pad"><span class="dark_text">Type:</span> TV</div>
+          <div class="spaceit_pad"><span class="dark_text">Studios:</span> <a>Alpha</a>, <a>Beta</a></div>
+          <div class="spaceit_pad"><span class="dark_text">Genres:</span> <a>Action</a>, <a>Fantasy</a></div>
+        </div>
+        <p itemprop="description">Clean synopsis [Written by MAL Rewrite]</p>
+      </body>
+    </html>`;
+
+  const { data, warnings } = parseAnimeDetailHtml(html, "52991", "https://myanimelist.net/anime/52991");
+
+  assert.equal(data.id, "52991");
+  assert.equal(data.title_romaji, "Romaji Title");
+  assert.equal(data.title_en, "English Title");
+  assert.equal(data.rating, 8.5);
+  assert.equal(data.status, "Ongoing");
+  assert.equal(data.episode_total, 12);
+  assert.deepEqual(data.genres, ["Action", "Fantasy"]);
+  assert.equal(data.studio, "Alpha, Beta");
+  assert.equal(data.banner_bg_img, "");
+  assert.match(warnings.join(" "), /Banner/);
+});
+
+test("voice actor country mapping does not guess ambiguous English labels", () => {
+  assert.equal(mapVoiceActorCountry("Japanese"), "Japan");
+  assert.equal(mapVoiceActorCountry("English"), "");
+});
+
+test("parseCharactersHtml reads absolute MAL character and people links", () => {
+  const html = `<!doctype html>
+    <table class="js-anime-character-table">
+      <tr>
+        <td><a href="https://myanimelist.net/character/1/Frieren"><img data-src="/images/frieren.jpg"></a></td>
+        <td>
+          <a href="https://myanimelist.net/character/1/Frieren"><h3>Frieren</h3></a>
+          <div class="spaceit_pad">Main</div>
+        </td>
+        <td>
+          <a href="https://myanimelist.net/people/2/Tanezaki_Atsumi"><img data-src="/images/va.jpg">Tanezaki, Atsumi</a>
+          <small>Japanese</small>
+        </td>
+      </tr>
+    </table>`;
+
+  const { characters } = parseCharactersHtml(html, "https://myanimelist.net/anime/52991/_/characters");
+
+  assert.equal(characters.length, 1);
+  assert.equal(characters[0].name, "Frieren");
+  assert.equal(characters[0].role, "Main");
+  assert.equal(characters[0].voice_actors[0].country, "Japan");
+});
