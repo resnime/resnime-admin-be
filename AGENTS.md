@@ -6,7 +6,17 @@
 - Jangan menggunakan browser automation.
 - Jangan menggunakan Jikan atau MyAnimeList API resmi.
 - Selector MyAnimeList harus terpusat di `src/config/malSelectors.js`.
-- Jangan menambahkan database, Turso, Cloudflare Worker, authentication, batch import, atau streaming scraper pada MVP 1.
+- Backend boleh terhubung langsung ke Turso untuk persistence admin importer.
+- Gunakan `@libsql/client`.
+- Semua query harus parameterized.
+- `anime_info.id` berasal dari MAL ID.
+- Semua ID tabel turunan berasal dari fungsi UUID Turso (`gen_random_uuid()`/alias `uuid4_str()` sesuai yang tersedia di database).
+- Jangan generate database UUID menggunakan Node.js.
+- Nested data disinkronkan dengan replace-all dalam atomic write batch.
+- Jangan mengubah schema tanpa persetujuan.
+- Jangan expose Turso credentials.
+- Scraper dan persistence logic harus tetap terpisah.
+- Jangan menambahkan Cloudflare Worker, authentication, batch import, atau streaming scraper.
 - Backend hanya scrape dan normalize data.
 - Backend tidak generate episodes.
 - Backend tidak scrape embed URL.

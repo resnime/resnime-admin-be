@@ -1,6 +1,10 @@
+import { loadEnv } from "./config/env.js";
 import express from "express";
 import cors from "cors";
+import { animeRouter, tursoRouter } from "./routes/anime.route.js";
 import { scrapeAnimeRouter } from "./routes/scrapeAnime.route.js";
+
+loadEnv();
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -14,6 +18,8 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.use("/api/scrape", scrapeAnimeRouter);
+app.use("/api/turso", tursoRouter);
+app.use("/api/anime", animeRouter);
 
 app.use((err, _req, res, _next) => {
   res.status(500).json({
