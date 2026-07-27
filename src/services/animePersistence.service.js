@@ -113,12 +113,13 @@ export function buildAnimeWriteStatements({ anime, nestedIds }) {
     {
       sql: `
         INSERT INTO anime_info (
-          id, title_en, title_romaji, rating, aired, status, season, type,
+          id, title_en, title_native, title_romaji, rating, aired, status, season, type,
           studio, description, genres, banner_bg_img, photo
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           title_en = excluded.title_en,
+          title_native = excluded.title_native,
           title_romaji = excluded.title_romaji,
           rating = excluded.rating,
           aired = excluded.aired,
@@ -134,6 +135,7 @@ export function buildAnimeWriteStatements({ anime, nestedIds }) {
       args: [
         anime.id,
         anime.title_en,
+        anime.title_native,
         anime.title_romaji,
         anime.rating,
         anime.aired,

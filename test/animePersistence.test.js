@@ -9,6 +9,7 @@ import {
 const basePayload = {
   id: "52991",
   title_en: " Frieren: Beyond Journey's End ",
+  title_native: " 葬送のフリーレン ",
   title_romaji: " Sousou no Frieren ",
   photo: " https://example.test/poster.jpg ",
   rating: 9.1,
@@ -55,6 +56,8 @@ test("validateAnimePayload trims text, deduplicates genres and embed URLs, and i
 
   assert.equal(result.ok, true);
   assert.equal(result.value.title_en, "Frieren: Beyond Journey's End");
+  assert.equal(result.value.title_native, "葬送のフリーレン");
+  assert.equal(typeof result.value.title_native, "string");
   assert.deepEqual(result.value.genres, ["Adventure", "Drama"]);
   assert.equal(result.value.episodes[0].thumbnail_url, null);
   assert.deepEqual(result.value.episodes[0].links, [
@@ -63,6 +66,19 @@ test("validateAnimePayload trims text, deduplicates genres and embed URLs, and i
   assert.equal("id" in result.value.episodes[0], false);
   assert.equal("id" in result.value.characters[0], false);
   assert.equal("id" in result.value.characters[0].voice_actors[0], false);
+});
+
+test("validateAnimePayload requires title_native as a string but allows empty values", () => {
+  const emptyNative = validateAnimePayload({ ...basePayload, title_native: "" });
+  assert.equal(emptyNative.ok, true);
+  assert.equal(emptyNative.value.title_native, "");
+
+  const { title_native, ...payloadWithoutNative } = basePayload;
+  const missingNative = validateAnimePayload(payloadWithoutNative);
+  assert.equal(missingNative.ok, false);
+  assert.deepEqual(missingNative.error.details, [
+    { field: "title_native", message: "title_native must be a string" },
+  ]);
 });
 
 test("validateAnimePayload allows an empty voice actor country string", () => {
@@ -122,9 +138,22 @@ test("buildAnimeWriteStatements uses Turso UUIDs for nested rows in deterministi
   const sql = statements.map((statement) => statement.sql);
   assert.match(sql[0], /PRAGMA foreign_keys = ON/);
   assert.match(sql[1], /INSERT INTO anime_info/);
+  assert.match(
+    sql[1],
+    /id, title_en, title_native, title_romaji, rating/,
+  );
+  assert.match(sql[1], /title_native = excluded\.title_native/);
   assert.match(sql.at(-2), /INSERT INTO voice_actors/);
   assert.match(sql.at(-1), /INSERT INTO character_voice_actors/);
 
+  assert.equal(
+    statements[1].args[2],
+    "葬送のフリーレン",
+  );
+  assert.equal(
+    statements[1].args[3],
+    "Sousou no Frieren",
+  );
   assert.equal(
     statements.find((statement) => /INSERT INTO episodes/.test(statement.sql))
       .args[0],

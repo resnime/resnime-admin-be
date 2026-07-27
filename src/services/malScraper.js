@@ -46,6 +46,7 @@ export function parseAnimeDetailHtml(html, malId, pageUrl) {
   const data = {
     id: String(malId),
     title_en: infoRows.get("English") || "",
+    title_native: readNativeTitle(infoRows),
     title_romaji:
       firstText(document, malSelectors.title) ||
       cleanText(jsonLd?.name || readMeta(document, "og:title")),
@@ -185,6 +186,14 @@ function readLinkedInfo(document, label, infoRows) {
     return linked.length ? linked.join(", ") : infoRows.get(label) || "";
   }
   return infoRows.get(label) || "";
+}
+
+function readNativeTitle(infoRows) {
+  for (const label of malSelectors.nativeTitleInfoLabels) {
+    const title = infoRows.get(label);
+    if (title) return title;
+  }
+  return "";
 }
 
 function readGenres(document, infoRows) {

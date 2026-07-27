@@ -1,5 +1,6 @@
 const animeStringFields = [
   "title_en",
+  "title_native",
   "title_romaji",
   "photo",
   "aired",

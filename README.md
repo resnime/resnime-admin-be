@@ -54,6 +54,7 @@ actors diganti dengan payload terbaru dalam write atomik per anime.
     {
       "id": "52991",
       "title_en": "Frieren: Beyond Journey's End",
+      "title_native": "葬送のフリーレン",
       "title_romaji": "Sousou no Frieren",
       "photo": "",
       "rating": 9.1,

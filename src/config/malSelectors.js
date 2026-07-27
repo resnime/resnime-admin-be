@@ -21,6 +21,15 @@ export const malSelectors = {
   score: ['[itemprop="ratingValue"]', ".score-label", ".score"],
   infoRows: [".leftside .spaceit_pad", "#content .spaceit_pad"],
   infoLabel: ".dark_text",
+  nativeTitleInfoLabels: [
+    "Japanese",
+    "Japanese title",
+    "Japanese Title",
+    "Chinese",
+    "Korean",
+    "Native title",
+    "Native Title",
+  ],
   infoLinks: "a",
   genreLinks: 'a[href*="/anime/genre/"]',
   bannerCandidates: [

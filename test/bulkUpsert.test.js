@@ -5,6 +5,7 @@ import { processBulkUpsertItems } from "../src/routes/anime.route.js";
 const validAnime = (id) => ({
   id,
   title_en: `Title ${id}`,
+  title_native: "",
   title_romaji: "",
   photo: "",
   rating: 1,

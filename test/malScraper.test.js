@@ -22,6 +22,7 @@ test("parseAnimeDetailHtml prefers MAL info rows without inventing missing data"
         <h1 class="title-name"><strong>Romaji Title</strong></h1>
         <div class="leftside">
           <div class="spaceit_pad"><span class="dark_text">English:</span> English Title</div>
+          <div class="spaceit_pad"><span class="dark_text">Japanese:</span> 日本語タイトル</div>
           <div class="spaceit_pad"><span class="dark_text">Episodes:</span> 12</div>
           <div class="spaceit_pad"><span class="dark_text">Status:</span> Currently Airing</div>
           <div class="spaceit_pad"><span class="dark_text">Aired:</span> Jan 1, 2024 to Mar 20, 2024</div>
@@ -39,6 +40,7 @@ test("parseAnimeDetailHtml prefers MAL info rows without inventing missing data"
   assert.equal(data.id, "52991");
   assert.equal(data.title_romaji, "Romaji Title");
   assert.equal(data.title_en, "English Title");
+  assert.equal(data.title_native, "日本語タイトル");
   assert.equal(data.rating, 8.5);
   assert.equal(data.status, "Ongoing");
   assert.equal(data.episode_total, 12);
@@ -46,6 +48,25 @@ test("parseAnimeDetailHtml prefers MAL info rows without inventing missing data"
   assert.equal(data.studio, "Alpha, Beta");
   assert.equal(data.banner_bg_img, "");
   assert.match(warnings.join(" "), /Banner/);
+});
+
+test("parseAnimeDetailHtml returns an empty native title when MAL omits it", () => {
+  const html = `<!doctype html>
+    <html>
+      <body>
+        <h1 class="title-name"><strong>Romaji Title</strong></h1>
+        <div class="leftside">
+          <div class="spaceit_pad"><span class="dark_text">English:</span> English Title</div>
+          <div class="spaceit_pad"><span class="dark_text">Status:</span> Finished Airing</div>
+        </div>
+      </body>
+    </html>`;
+
+  const { data } = parseAnimeDetailHtml(html, "1", "https://myanimelist.net/anime/1");
+
+  assert.equal(data.title_en, "English Title");
+  assert.equal(data.title_romaji, "Romaji Title");
+  assert.equal(data.title_native, "");
 });
 
 test("voice actor country mapping does not guess ambiguous English labels", () => {
