@@ -60,12 +60,65 @@ test("validateAnimePayload trims text, deduplicates genres and embed URLs, and i
   assert.equal(typeof result.value.title_native, "string");
   assert.deepEqual(result.value.genres, ["Adventure", "Drama"]);
   assert.equal(result.value.episodes[0].thumbnail_url, null);
+  assert.equal(result.value.episodes[0].aired_at, null);
   assert.deepEqual(result.value.episodes[0].links, [
     { embed_url: "https://example.test/embed/1" },
   ]);
   assert.equal("id" in result.value.episodes[0], false);
   assert.equal("id" in result.value.characters[0], false);
   assert.equal("id" in result.value.characters[0].voice_actors[0], false);
+});
+
+test("validateAnimePayload normalizes episode aired_at to ISO strings or null", () => {
+  const missing = validateAnimePayload({
+    ...basePayload,
+    episodes: [{ episode_number: 1, thumbnail_url: null, links: [] }],
+  });
+  assert.equal(missing.ok, true);
+  assert.equal(missing.value.episodes[0].aired_at, null);
+
+  const empty = validateAnimePayload({
+    ...basePayload,
+    episodes: [{ episode_number: 1, aired_at: "", thumbnail_url: null, links: [] }],
+  });
+  assert.equal(empty.ok, true);
+  assert.equal(empty.value.episodes[0].aired_at, null);
+
+  const valid = validateAnimePayload({
+    ...basePayload,
+    episodes: [
+      {
+        episode_number: 1,
+        aired_at: "2026-07-26T00:00:00+00:00",
+        thumbnail_url: null,
+        links: [],
+      },
+    ],
+  });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.value.episodes[0].aired_at, "2026-07-26T00:00:00Z");
+});
+
+test("validateAnimePayload rejects invalid episode aired_at values", () => {
+  const result = validateAnimePayload({
+    ...basePayload,
+    episodes: [
+      {
+        episode_number: 1,
+        aired_at: "26 July 2026",
+        thumbnail_url: null,
+        links: [],
+      },
+    ],
+  });
+
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.error.details, [
+    {
+      field: "episodes[0].aired_at",
+      message: "Aired at must be a valid ISO 8601 date string or null",
+    },
+  ]);
 });
 
 test("validateAnimePayload requires title_native as a string but allows empty values", () => {
@@ -159,6 +212,18 @@ test("buildAnimeWriteStatements uses Turso UUIDs for nested rows in deterministi
       .args[0],
     "episode-id",
   );
+  const episodeInsert = statements.find((statement) => /INSERT INTO episodes/.test(statement.sql));
+  assert.match(
+    episodeInsert.sql,
+    /INSERT INTO episodes \(id, anime_id, episode_number, aired_at, thumbnail_url\) VALUES \(\?, \?, \?, \?, \?\)/,
+  );
+  assert.deepEqual(episodeInsert.args, [
+    "episode-id",
+    "52991",
+    1,
+    null,
+    null,
+  ]);
   assert.equal(
     statements.find((statement) => /INSERT INTO episode_links/.test(statement.sql))
       .args[0],

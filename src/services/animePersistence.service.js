@@ -171,11 +171,12 @@ export function buildAnimeWriteStatements({ anime, nestedIds }) {
 
   anime.episodes.forEach((episode, episodeIndex) => {
     statements.push({
-      sql: "INSERT INTO episodes (id, anime_id, episode_number, thumbnail_url) VALUES (?, ?, ?, ?)",
+      sql: "INSERT INTO episodes (id, anime_id, episode_number, aired_at, thumbnail_url) VALUES (?, ?, ?, ?, ?)",
       args: [
         episodeIds[episodeIndex],
         anime.id,
         episode.episode_number,
+        episode.aired_at,
         episode.thumbnail_url,
       ],
     });

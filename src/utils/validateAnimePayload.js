@@ -1,3 +1,5 @@
+import { normalizeEpisodeAiredAt } from "./episodeDate.js";
+
 const animeStringFields = [
   "title_en",
   "title_native",
@@ -131,6 +133,7 @@ function normalizeEpisodes(episodes, details) {
   return episodes.map((episode, index) => {
     const normalized = {
       episode_number: Number(episode?.episode_number),
+      aired_at: null,
       thumbnail_url: normalizeNullableString(episode?.thumbnail_url),
       links: [],
     };
@@ -162,6 +165,15 @@ function normalizeEpisodes(episodes, details) {
         message: "Thumbnail URL must be a string or null",
       });
     }
+
+    const airedAtResult = normalizeEpisodeAiredAt(episode?.aired_at);
+    if (!airedAtResult.ok) {
+      details.push({
+        field: `episodes[${index}].aired_at`,
+        message: "Aired at must be a valid ISO 8601 date string or null",
+      });
+    }
+    normalized.aired_at = airedAtResult.value;
 
     if (!Array.isArray(episode?.links)) {
       details.push({
