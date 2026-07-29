@@ -126,6 +126,14 @@ export function parseCharactersHtml(html, pageUrl) {
 export function mapVoiceActorCountry(label = "") {
   const normalized = cleanText(label).toLowerCase();
   if (normalized.includes("japanese")) return "Japan";
+  if (normalized === "english") return "United States";
+  if (normalized.includes("portuguese") && normalized.includes("br"))
+    return "Brazil";
+  if (normalized === "portuguese") return "Portugal";
+  if (normalized === "spanish") return "Spain";
+  if (normalized === "french") return "France";
+  if (normalized === "german") return "Germany";
+  if (normalized === "italian") return "Italy";
   if (normalized.includes("korean")) return "South Korea";
   if (normalized.includes("mandarin") || normalized.includes("chinese"))
     return "China";

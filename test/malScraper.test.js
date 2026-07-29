@@ -69,9 +69,69 @@ test("parseAnimeDetailHtml returns an empty native title when MAL omits it", () 
   assert.equal(data.title_native, "");
 });
 
-test("voice actor country mapping does not guess ambiguous English labels", () => {
+test("voice actor country mapping follows MAL language labels used by character pages", () => {
   assert.equal(mapVoiceActorCountry("Japanese"), "Japan");
-  assert.equal(mapVoiceActorCountry("English"), "");
+  assert.equal(mapVoiceActorCountry("English"), "United States");
+  assert.equal(mapVoiceActorCountry("Portuguese (BR)"), "Brazil");
+  assert.equal(mapVoiceActorCountry("Spanish"), "Spain");
+  assert.equal(mapVoiceActorCountry("French"), "France");
+  assert.equal(mapVoiceActorCountry("Alien"), "");
+});
+
+test("parseCharactersHtml reads each voice actor country from its own MAL language row", () => {
+  const html = `<!doctype html>
+    <table class="js-anime-character-table">
+      <tr>
+        <td><a href="https://myanimelist.net/character/1/Tsukasa"><img data-src="/images/tsukasa.jpg"></a></td>
+        <td>
+          <a href="https://myanimelist.net/character/1/Tsukasa"><h3>Tsukasa</h3></a>
+          <div class="spaceit_pad">Main</div>
+        </td>
+        <td>
+          <table class="js-anime-character-va">
+            <tr class="js-anime-character-va-lang">
+              <td>
+                <div class="spaceit_pad">
+                  <a href="https://myanimelist.net/people/1/Takeo_Ootsuka">Ootsuka, Takeo</a>
+                </div>
+                <div class="spaceit_pad js-anime-character-language">Japanese</div>
+              </td>
+            </tr>
+            <tr class="js-anime-character-va-lang">
+              <td>
+                <div class="spaceit_pad">
+                  <a href="https://myanimelist.net/people/2/Jonathon_Ha">Ha, Jonathon</a>
+                </div>
+                <div class="spaceit_pad js-anime-character-language">English</div>
+              </td>
+            </tr>
+            <tr class="js-anime-character-va-lang">
+              <td>
+                <div class="spaceit_pad">
+                  <a href="https://myanimelist.net/people/3/Daniel_Figueira">Figueira, Daniel</a>
+                </div>
+                <div class="spaceit_pad js-anime-character-language">Portuguese (BR)</div>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>`;
+
+  const { characters, warnings } = parseCharactersHtml(
+    html,
+    "https://myanimelist.net/anime/55318/_/characters",
+  );
+
+  assert.deepEqual(
+    characters[0].voice_actors.map((actor) => [actor.name, actor.country]),
+    [
+      ["Ootsuka, Takeo", "Japan"],
+      ["Ha, Jonathon", "United States"],
+      ["Figueira, Daniel", "Brazil"],
+    ],
+  );
+  assert.deepEqual(warnings, []);
 });
 
 test("parseCharactersHtml reads absolute MAL character and people links", () => {
