@@ -45,6 +45,117 @@ export async function upsertAnime(anime) {
   }
 }
 
+export async function fetchAnimeByMalId(malId, client = getTursoClient()) {
+  try {
+    const animeResult = await client.execute({
+      sql: `
+        SELECT id, title_en, title_native, title_romaji, rating, aired, status, season, type,
+          studio, description, genres, banner_bg_img, photo
+        FROM anime_info
+        WHERE id = ?
+        LIMIT 1
+      `,
+      args: [malId],
+    });
+    const animeRow = animeResult.rows[0];
+    if (!animeRow) return null;
+
+    const [episodesResult, episodeLinksResult, charactersResult, voiceActorsResult] =
+      await Promise.all([
+        client.execute({
+          sql: `
+            SELECT id, episode_number, aired_at, thumbnail_url
+            FROM episodes
+            WHERE anime_id = ?
+            ORDER BY episode_number ASC
+          `,
+          args: [malId],
+        }),
+        client.execute({
+          sql: `
+            SELECT episodes.id AS episode_id, episode_links.embed_url
+            FROM episode_links
+            JOIN episodes ON episodes.id = episode_links.episode_id
+            WHERE episodes.anime_id = ?
+            ORDER BY episodes.episode_number ASC
+          `,
+          args: [malId],
+        }),
+        client.execute({
+          sql: `
+            SELECT anime_characters.id AS anime_character_id, characters.name, characters.photo,
+              anime_characters.role
+            FROM anime_characters
+            JOIN characters ON characters.id = anime_characters.character_id
+            WHERE anime_characters.anime_id = ?
+          `,
+          args: [malId],
+        }),
+        client.execute({
+          sql: `
+            SELECT character_voice_actors.anime_character_id, voice_actors.name,
+              voice_actors.photo, voice_actors.country
+            FROM character_voice_actors
+            JOIN anime_characters ON anime_characters.id = character_voice_actors.anime_character_id
+            JOIN voice_actors ON voice_actors.id = character_voice_actors.voice_actor_id
+            WHERE anime_characters.anime_id = ?
+          `,
+          args: [malId],
+        }),
+      ]);
+
+    const linksByEpisodeId = groupRowsBy(
+      episodeLinksResult.rows,
+      "episode_id",
+      (row) => ({ embed_url: String(row.embed_url || "") }),
+    );
+    const voiceActorsByAnimeCharacterId = groupRowsBy(
+      voiceActorsResult.rows,
+      "anime_character_id",
+      (row) => ({
+        name: String(row.name || ""),
+        photo: String(row.photo || ""),
+        country: String(row.country || ""),
+      }),
+    );
+
+    return {
+      id: String(animeRow.id),
+      title_en: String(animeRow.title_en || ""),
+      title_native: String(animeRow.title_native || ""),
+      title_romaji: String(animeRow.title_romaji || ""),
+      photo: String(animeRow.photo || ""),
+      rating: Number(animeRow.rating) || 0,
+      status: String(animeRow.status || ""),
+      aired: String(animeRow.aired || ""),
+      season: String(animeRow.season || ""),
+      type: String(animeRow.type || ""),
+      studio: String(animeRow.studio || ""),
+      description: String(animeRow.description || ""),
+      banner_bg_img: String(animeRow.banner_bg_img || ""),
+      genres: parseGenres(animeRow.genres),
+      episode_total: episodesResult.rows.length || null,
+      episodes: episodesResult.rows.map((episode) => ({
+        episode_number: Number(episode.episode_number),
+        aired_at: episode.aired_at ? String(episode.aired_at) : null,
+        thumbnail_url: episode.thumbnail_url ? String(episode.thumbnail_url) : null,
+        links: linksByEpisodeId.get(String(episode.id)) || [],
+      })),
+      characters: charactersResult.rows.map((character) => ({
+        name: String(character.name || ""),
+        photo: String(character.photo || ""),
+        role: String(character.role || ""),
+        voice_actors:
+          voiceActorsByAnimeCharacterId.get(String(character.anime_character_id)) || [],
+      })),
+    };
+  } catch (error) {
+    if (error?.code === "TURSO_NOT_CONFIGURED") throw error;
+    console.error("Anime fetch failed", redactTursoError(error));
+    throw new AnimePersistenceError("Failed to fetch anime data", { cause: error });
+  }
+}
+
 export function countNestedIds(anime) {
   const episodeCount = anime.episodes.length;
   const linkCount = anime.episodes.reduce(
@@ -58,6 +169,28 @@ export function countNestedIds(anime) {
   );
 
   return episodeCount + linkCount + characterCount + characterCount + voiceActorCount + voiceActorCount;
+}
+
+function groupRowsBy(rows, key, mapRow) {
+  const byKey = new Map();
+  rows.forEach((row) => {
+    const id = String(row[key]);
+    const group = byKey.get(id) || [];
+    group.push(mapRow(row));
+    byKey.set(id, group);
+  });
+  return byKey;
+}
+
+function parseGenres(value) {
+  try {
+    const parsed = JSON.parse(String(value || "[]"));
+    return Array.isArray(parsed)
+      ? parsed.filter((genre) => typeof genre === "string")
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function generateNestedIds(client, count) {
