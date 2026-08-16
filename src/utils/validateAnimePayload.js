@@ -30,6 +30,22 @@ export function validateAnimePayload(payload) {
   }
   anime.id = id;
 
+  const anilistIdRaw = payload.anilist_id;
+  if (anilistIdRaw !== undefined && anilistIdRaw !== null && anilistIdRaw !== "") {
+    const anilistId = String(anilistIdRaw).trim();
+    if (!/^\d+$/.test(anilistId) || Number(anilistId) <= 0) {
+      details.push({
+        field: "anilist_id",
+        message: "Anilist ID must be a positive digit string",
+      });
+      anime.anilist_id = null;
+    } else {
+      anime.anilist_id = Number(anilistId);
+    }
+  } else {
+    anime.anilist_id = null;
+  }
+
   for (const field of animeStringFields) {
     if (typeof payload[field] !== "string") {
       details.push({ field, message: `${field} must be a string` });

@@ -50,7 +50,7 @@ export async function fetchAnimeByMalId(malId, client = getTursoClient()) {
     const animeResult = await client.execute({
       sql: `
         SELECT id, title_en, title_native, title_romaji, rating, aired, status, season, type,
-          studio, description, genres, banner_bg_img, photo
+          studio, description, genres, banner_bg_img, photo, anilist_id
         FROM anime_info
         WHERE id = ?
         LIMIT 1
@@ -124,6 +124,7 @@ export async function fetchAnimeByMalId(malId, client = getTursoClient()) {
       title_en: String(animeRow.title_en || ""),
       title_native: String(animeRow.title_native || ""),
       title_romaji: String(animeRow.title_romaji || ""),
+      anilist_id: animeRow.anilist_id ? Number(animeRow.anilist_id) : null,
       photo: String(animeRow.photo || ""),
       rating: Number(animeRow.rating) || 0,
       status: String(animeRow.status || ""),
@@ -247,9 +248,9 @@ export function buildAnimeWriteStatements({ anime, nestedIds }) {
       sql: `
         INSERT INTO anime_info (
           id, title_en, title_native, title_romaji, rating, aired, status, season, type,
-          studio, description, genres, banner_bg_img, photo
+          studio, description, genres, banner_bg_img, photo, anilist_id
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           title_en = excluded.title_en,
           title_native = excluded.title_native,
@@ -263,7 +264,8 @@ export function buildAnimeWriteStatements({ anime, nestedIds }) {
           description = excluded.description,
           genres = excluded.genres,
           banner_bg_img = excluded.banner_bg_img,
-          photo = excluded.photo
+          photo = excluded.photo,
+          anilist_id = excluded.anilist_id
       `,
       args: [
         anime.id,
@@ -280,6 +282,7 @@ export function buildAnimeWriteStatements({ anime, nestedIds }) {
         JSON.stringify(anime.genres),
         anime.banner_bg_img,
         anime.photo,
+        anime.anilist_id || null,
       ],
     },
     {
