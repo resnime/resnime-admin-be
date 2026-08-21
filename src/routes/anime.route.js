@@ -6,12 +6,31 @@ import {
 } from "../config/turso.js";
 import {
   fetchAnimeByMalId,
+  fetchAllAnime,
   upsertAnime,
 } from "../services/animePersistence.service.js";
 import { validateAnimePayload } from "../utils/validateAnimePayload.js";
 
 export const animeRouter = Router();
 export const tursoRouter = Router();
+
+animeRouter.get("/", async (req, res) => {
+  try {
+    const animes = await fetchAllAnime();
+    return res.json({ success: true, data: animes });
+  } catch (error) {
+    if (error instanceof TursoNotConfiguredError) {
+      return res.status(503).json({
+        success: false,
+        error: { code: "TURSO_NOT_CONFIGURED", message: "Turso database is not configured" },
+      });
+    }
+    return res.status(500).json({
+      success: false,
+      error: { code: "DATABASE_READ_FAILED", message: "Failed to fetch anime data" },
+    });
+  }
+});
 
 tursoRouter.get("/health", async (_req, res) => {
   try {

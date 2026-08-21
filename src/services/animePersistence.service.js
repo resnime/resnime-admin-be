@@ -45,6 +45,24 @@ export async function upsertAnime(anime) {
   }
 }
 
+export async function fetchAllAnime(client = getTursoClient()) {
+  try {
+    const result = await client.execute({
+      sql: `SELECT id, title_en, photo FROM anime_info ORDER BY title_en ASC`,
+      args: [],
+    });
+    return result.rows.map(row => ({
+      id: String(row.id),
+      title_en: String(row.title_en || ""),
+      photo: String(row.photo || "")
+    }));
+  } catch (error) {
+    if (error?.code === "TURSO_NOT_CONFIGURED") throw error;
+    console.error("Anime fetch all failed", redactTursoError(error));
+    throw new AnimePersistenceError("Failed to fetch all anime data", { cause: error });
+  }
+}
+
 export async function fetchAnimeByMalId(malId, client = getTursoClient()) {
   try {
     const animeResult = await client.execute({
